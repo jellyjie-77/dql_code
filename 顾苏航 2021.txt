@@ -1,0 +1,1579 @@
+  
+This work was supported in part by National Natural Science Foundation of China under Grants 61772198, 61972181 and U20A20228, by Natural Science Foundation of Jiangsu Province under Grants BK20191331 and 20KJB520023, by National First-class Discipline Program of Light Industry and Engineering (LITE2018), and by the UM (University of Macao) Talent Program. (Corresponding author: Shitong Wang). 
+S. Gu is with the School of AI and Computer Science and the Jiangsu Province Key Laboratory of Media Design and Software Technologies, Jiangnan University, Wuxi 214122, China, and also with the School of Electrical Engineering and Automation, Changshu Institute of Technology, Changshu, 215500, China (e-mail: gusuhang09@163.com).  
+C. M. Vong and P. K. Wong are with the Faculty of Science and Technology, University of Macau, Macau, China (e-mail: cmvong@um.edu.mo, fstpkw@um.edu.mo). 
+S. Wang is with the School of AI and Computer Science, Jiangnan University, and also with TaiHu Jiangsu Key Construction Laboratory of IoT Application Technology, Wuxi, China (e-mail: wxwangst@aliyun.com). 
+Abstract¡ªWhile our recent deep fuzzy classifier DSA-FC, which stacks adversarial interpretable Takagi-Sugeno-Kang (TSK) fuzzy sub-classifiers, shares its promising classification, its training speed will become very slow and even intolerable for large-scale datasets, due to successive training on all training sam- ples with their random gradient based updates along each layer of its stacked structure. In order to circumvent this bottleneck issue, a fast training algorithm FTA is developed in this study by down- sizing fuzzy rules with the proposed gradient guided learning for each sub-classifier at each layer of DSA-FC on large-scale datasets. The core of FTA is to assure fast training of each sub-classifier at each layer of DSA-FC, which first generates first-order smooth gradient guided information by means of the proposed top-k fuzzy rules selected from all fuzzy rules in each sub-classifier, and then quickly updates the current inputs in terms of such information, which will be taken as the inputs of the sub-classifier at the next layer. Our theoretical analysis reveals that the proposed gradient guided learning indeed enhances the generalization capability of a deep fuzzy classifier with or without adversarial attacks on outputs. Experimental results on large datasets demonstrate that FTA indeed trains the deep fuzzy classifier DSA-FC quickly with enhanced generalization capability. 
+ 
+Index Terms¡ªDeep fuzzy classifiers, fuzzy rules, adversarial TSK fuzzy classifier, gradient guided learning, large-scale datasets, stacked generalization principle. 
+ 
+I. INTRODUCTION 
+I 
+
+N our recent work [1], a novel deep fuzzy classifier by stacking adversarial interpretable Takagi-Sugeno-Kang (TSK) fuzzy sub-classifiers with smooth gradient information (DSA-FC) was developed. While recently invented fuzzy and 
+non-fuzzy classification/regression learning techniques have exhibited their promising performance on large-scale data [4,27,31,38], source-target or streaming data [10-12,44-45], as one of deep or wide fuzzy classifiers [9,13,18,34], DSA-FC is trained by the proposed adversarial learning [2-6], where a small percentage of the actual labels of training samples are randomly replaced by the other actual labels [1], the smooth gradient information is then determined at each layer by calculating the first-order gradients on the output error with respect to the inputs of the current layer. Finally, by taking the original inputs plus the smooth gradient information of each layer as the inputs of the next layer, each sub-classifier has its training samples in a layer-by-layer manner. As a result, based on the generalization principle [7-9], DSA-FC has its novel stacked structure by taking the original inputs plus their random gradient based updates of each layer as the inputs of the next layer. Along with the updates of the inputs of each layer by using the smooth gradient information based on the adversarial learning, DSA-FC can lift up its classification performance in a layer-by-layer manner [1]. In addition, owing to the novel stacked structure based on the adversarial learning, not too many fuzzy rules are needed to successively train adversarial TSK fuzzy sub-classifier at each layer of DSA-FC, resulting in better interpretability compared to zero-order or first-order TSK fuzzy classifiers. 
+However, since the power of DSA-FC in both classification performance and interpretability originates from the successive smooth-gradient-based updates of each training sample by adversarial attacks [1] along with each layer of its stacked structure, its training speed would become of serious bottleneck and even intolerable for training on large-scale datasets. It seems that we can take on-hand dropout-based techniques to speed up the training of DSA-FC. On one hand, according to the concept of dropout [19-24,32-33], the classical dropout strategy [19] and its recently-developed continuous dropout variants [20-21,24] essentially realize fast training of DSA-FC by activating a certain percentage rather than all of fuzzy rules by some random distribution and then learning their antecedents and consequents in the sub-classifier at current layer of DSA-FC when propagating smooth gradients into training samples of current layer as the inputs of the next layer. On the other hand, due to the random selection of fuzzy rules by dropout-based techniques, smooth gradient information cannot be back-propagated as much as possible such that more comp- Fast Training of Adversarial Deep Fuzzy Classifier by Downsizing Fuzzy Rules with Gradient Guided Learning 
+Suhang Gu, Member, IEEE, Chi Man Vong, Pak Kin Wong, Shitong Wang 
+
+lex stacked structure possibly with more layers are required for satisfactory performance and/or the classification performance is degraded a lot with the same layers. As a result, it becomes naturally motivated for us to invent a novel learning method to share fast training of DSA-FC from the randomness of dropout and simultaneously keep smooth gradient information as much as possible with enhanced generalization capability. 
+In this study, gradient guided learning is proposed to serve this goal. In order to downsize fuzzy rules to achieve fast training on the sub-classifier at each layer, gradient guided learning only activates top-k rather than all fuzzy rules selected by the adopted extreme value distribution instead of some random distribution which is used in the classical dropout, and then calculates the first-order smooth gradients on the output error of the sub-classifier with respect to the training samples. Based on gradient guided learning, a novel fast training algorithm FTA of DSA-FC is developed in this study. Unlike dropout in which randomness in selecting fuzzy rules comes from a random distribution independent of training samples, randomness in selecting top-k fuzzy rules by FTA comes from both adversarial attacks and extreme value distribution about the absolute values of the outputs of fuzzy rules, and hence the obtained smooth gradient information becomes more deterministic rather than fully random. We call such randomness guided randomness to distinguish this case in this study. 
+The contributions of this study can be summarized as follows: 
+(1) Since the proposed fast training algorithm FTA downsizes from all fuzzy rules to top-k fuzzy rules in the sub-classifier at each layer by the proposed gradient guided learning, important fuzzy rules are kept as much as possible in training, and accordingly a training simplification of each sub-classifier of DSA-FC is achieved by guided rather than fully random selection of fuzzy rules. In other words, different from the commonly-used dropout-based techniques [19-24], the selection of top-k fuzzy rules indeed provides guided randomness to keep important fuzzy rules in training. 
+(2) Except for the essence of traditional top-k gradient desc- ent method for fast training on neural networks [14-15], as the first attempt, the proposed gradient guided learning theoretica- lly and experimentally demonstrates its very applicability for both more general hidden nodes and outputs with or without adversarial attacks. This is because more general fuzzy rules (i.e., first-order rather than only zero-order fuzzy rules) are adopted in this study while zero-order fuzzy rules can be expressed by general hidden nodes in neural networks [16]. 
+(3) With the help of extreme value distribution about the absolute values of the outputs of fuzzy rules, the proposed gradient guided learning is theoretically justified for its enhanced generalization capability. In other words, we theoretically reveal that the successive selection of top-k fuzzy rules by the adopted extreme value distribution can guarantee enhanced generalization capability of the sub-classifier at each layer. This theoretical justification strongly supports the novelty of FTA that it has fast training on DSA-FC and lifts up the interpretability of DSA-FC without the deterioration of the testing performance of DSA-FC. 
+(4) Comprehensive experiments on benchmark datasets demonstrate that in contrast to the learning algorithm of DSA-FC in [1], FTA has faster training speed and better interpretability under comparable or even better testing accuracies, especially on large-scale datasets. 
+The reminder of this paper is organized as follows. Section II briefly describes our recent work about DSA-FC. The proposed algorithm FTA and its theoretical justification are given in Section III. Extensive experiments on benchmark datasets are reported in Section IV. The last section concludes this study. 
+II. BRIEF REVIEW ON DSA-FC 
+Owing to the use of both stacked structure and adversarial learning, DSA-FC has interpretability guarantee, enhanced classification performance and generalization capability. DSA-FC uses an adversarial first-order TSK fuzzy classifier (TSKa) at each layer of its stacked structure. For the TSKa at each layer, each fuzzy rule takes the following form: 
+IF 
+
+
+
+
+
+
+
+ (1) 
+ 
+
+
+in which  is the total number of fuzzy rules generated in the sub-classifier and  is the rth fuzzy rule.  is a d-dimensional vector, and  is the antecedent fuzzy subset corresponding to each  in  for , and it is randomly selected from five fixed fuzzy partitions respectively denoted by appropriate Gaussian fuzzy membership functions with linguistic terms, namely, {very low, low, medium, high, very high} [1,9,25]. The symbol ¡°¡± denotes a fuzzy conjunction operator. Each fuzzy rule generated in TSKa maps the antecedent fuzzy set  into a varying consequent singleton denoted by , which is a linear function where  denote the consequent parameters [26-29]. For an input sample , by using a simple defuzzif- ication strategy [8-9,26-27], the TSKa can produce its output as R
+rRu
+()12,,,dxxx=x
+riA
+ix
+x
+1,2,,id=
+.
+..12,,,rrrrdAAAA=
+()rfx
+01,,,rrrdppp
+
+ 
+
+ (2) 
+ 
+
+
+where  is a Gaussian fuzzy membership function corresponding to the rth fuzzy rule and its normalized version is expressed as , which is related to the fuzzy set . ()r.x
+()r.x
+rA
+
+Before training TSKa, a small certain percentage of training samples are randomly selected, and the adversarial attacks will be carried out on their original labels which means the labels are substituted by the other original labels in the original label set denoted by  and the selected training samples become adversarial samples. After adversarial attacks,  becomes . By training TSKa on the training samples under adversarial attacks, TSKa will assign a label for  according to Eq. (2). Y
+.Y
+
+For TSKa at current layer of DSA-FC, based on the adversar- ial learning, the smooth gradient information on the output err- or with respect to the training samples of the current layer can be determined, which will be embedded into the training samp- 
+les at current layer and subsequently the updated training samp- les will be input into the next TSKa in DSA-FC. In this way, based on stacked generalization principle [1,7-9], the smooth gradient information is embedded into the training samples of each layer in a layer-by-layer manner to consecutively move apart the manifold structure of the original training samples, and each TSKa acquires more generalization capability, resulti- ng in the use of fewer fuzzy rules in each TSKa, compared to the zero-order or first-order TSK fuzzy classifiers. DSA-FC has been theoretically and experimentally indicated its outperfor- med classification performance while keeping interpretability. 
+III. THE PROPOSED ALGORITHM FTA 
+In this section, we will state the proposed fast training algorithm FTA in detail. In order to achieve fast training of DSA-FC, while keeping the characteristics of DSA-FC such as stacked structure and high interpretability, the basic idea is to determine the smooth gradient information by top-k fuzzy rules rather than all fuzzy rules generated in each adversarial TSK fuzzy sub-classifier TSKa before embedding this information into the training samples of each layer in a layer-by-layer manner. By top-k fuzzy rules, we mean that only k fuzzy rules with the first k largest smooth gradients on the output error with respect to the training samples of each sub-classifier TSKa are considered when updating the training samples of each sub-classifier TSKa in DSA-FC. We call such a determination procedure gradient guided learning. Since top-k fuzzy rules instead of all fuzzy rules are involved in training during each iteration of training, the training of each sub-classifier TSKa at each layer is simplified. As a result, the whole training of DSA-FC becomes so fast, especially on large-scale datasets. Below we will describe the proposed gradient guided learning, justify it theoretically by analyzing the resultant generalization capability, and state the entire implementation of the proposed fast training algorithm FTA. 
+A. Gradient Guided Learning 
+Experimental results have demonstrated that the recently-proposed training procedure [1] of DSA-FC becomes so expensive on large-scale datasets, since each fuzzy rule in each sub-classifier TSKa must be updated during each iteration so as to guarantee promising classification performance of DSA-FC. This urges us to study its fast learning mechanism by downsizing fuzzy rules during each iteration of the training of the sub-classifier at each layer of DSA-FC. 
+A seemingly feasible way is to use the dropout technique [19-21] to randomly select some of all fuzzy rules during each iteration of the training for each sub-classifier TSKa. The use of dropout can enhance the generalization capability of DSA-FC and speed up the training of DSA-FC. However, since random selection of all the generated fuzzy rules may give up important fuzzy rules, the training accuracy of the resultant deep fuzzy classifier DSA-FC may perhaps be degraded a lot and/or require more layers especially for large-scale datasets. In order to avoid such weakness, a more reliable way should be to take top-k fuzzy rules so as to keep important fuzzy rules as much as possible while sharing both enhanced generalization and fast learning speed for DSA-FC, which actually induces gradient guided learning for DSA-FC. Concretely, for each sub-classif- ier TSKa of DSA-FC, the proposed gradient guided learning calculates the first-order smooth gradients on the output error of the sub-classifier with respect to the training samples, and then takes top-k fuzzy rules according to the first k largest absolute values of first-order gradients. Since the entire consequent part of each fuzzy rule can be taken as an intermediate variable for the calculation of first-order gradients, the selection of top-k fuzzy rules from all the generated fuzzy rules becomes easy. 
+After each TSKa in DSA-FC is trained in the last iteration, for a training sample  in the matrix of   of training samples at current layer, we can natu- rally calculate the smooth gradient information  (i.e., the vector ) whose element can be expressed as ()12,,,dxxx=x
+=X
+..12,,,TNxxx
+e..x
+12,,,deeexxx............
+
+ 
+
+ (3) 
+ 
+
+
+where  e denotes the squared loss function  and  can be further expressed as 1,2,,.jd=
+()2eyy=.
+jyx..
+
+, 
+
+ (4) 
+ 
+
+
+in which  and  are defined in the last section, associated with ()rfx
+()r.x
+
+ 
+
+ (5) 
+ 
+
+
+where  can be calculated as ()rjjAx.
+
+, 
+
+ (6) 
+ 
+
+
+in which  and  are in the parameter vectors   and , and they denote the center of the rth cluster, which can be obtained by some clustering strategies such as FCM [27,30], and the width kernel, respectively. rjc
+rj.
+(12,,,rrrcc=c
+)rdc
+()12,,,rrrrd...=¦Ä
+
+The determination of top-k fuzzy rules from all generated fuzzy rules at each layer seems not trivial for us to do it directly from Eq. (3) and Eq. (4). An alternative yet effective way is to determine top-k fuzzy rules by using the intermediate variables. According to Eq. (1) and Eq. (2), the squared loss e with respect to the input sample x can be defined as 
+, 
+
+ (7) 
+ 
+
+
+in which the vector  and the vector  . According to Eq. (7), our goal actually becomes to sel- ect top-k fuzzy rules from the total R fuzzy rules by observing which k fuzzy rules have the first k maximum effects on e. By ()01,,,rrrrdppp=p
+=x
+1,TT....x
+
+taking () as the rth intermediate variable, we can do so using two observational quantities. One quantity is the absolute value of the derivative of e with respect to , i.e., ()rfx
+rT=px
+
+. 
+
+ (8) 
+ 
+
+
+However, this quantity obviously has a subtle computational burden. The other quantity is the absolute value of  itself. According to the construction of DSA-FC in [1], as long as the antecedent parts of the total R fuzzy rules are determined at each layer, the absolute value of  can be simply taken to observe the contribution of the rth fuzzy rule to e. We prefer this quantity in this study, owing to both its easy computation and theoretical support in the next subsection. As a result, top-k fuzzy rules are determined whose absolute values of  fall among the first k maximum absolute values of  of all fuzzy rules generated in the sub-classifier at each layer. ()rfx
+
+ 
+             x1xdx2the training sample xr1r2r3r4r5g1gdg2smooth gradient information gfuzzy rules¡­¡­
+x1xdx2the training sample xr1r2r3r4r5g'1g'dg'2smooth gradient information g'top-k fuzzy rules¡­¡­
+
+(a)                                                                                                                          (b) 
+Fig. 1. Illustration of the proposed gradient guided learning used at certain layer, in which x denotes a training sample, r1, r2,¡­, r5 are the generated five fuzzy rules in the sub-classifier at each layer, g is the smooth gradient information vector determined by all the fuzzy rules generated at this layer, and g¡ä is the smooth gradient information vector determined by top-k fuzzy rules (denoted as the three blue circles) selected from all the fuzzy rules generated at this layer. (a) Smooth gradient information vector g by the learning algorithm in [1]. (b) Smooth gradient information vector g¡ä by the proposed gradient guided learning. 
+ 
+Fig. 1 visually demonstrates the workflow of the proposed gradient guided learning. According to Fig. 1(a) for the training of DSA-FC in [1], we clearly see that when calculating the smooth gradient information vector g on the output error with respect to x at each layer, all fuzzy rules (denoted as the five grey circles) are taken. However, according to Fig. 1(b) for the proposed gradient guided learning here, only top-k fuzzy rules (denoted as the three blue circles) are involved by taking the consequent part, i.e., , of each fuzzy rule to calculate the smooth gradient information vector  for . Therefore, the proposed gradient guided learning downsizes from all fuzzy rules to top-k fuzzy rules in the sub-classifier at each layer, especially on large-scale datasets which usually needs many fuzzy rules to train the sub-classifier at each layer. In fact, since we may view each hidden node corresponding to each fuzzy rule as a mapping feature, we take  as the candidate value of k in our experiments, referring to the choice of candidate features in [38-39]. Since k is generally much less than the total number R of fuzzy rules at each layer, it intuitively brings the downsizing effect of fuzzy rules and hence resulting in fast training of the sub-classifier at each layer while keeping high interpretability. .g
+x
+R
+
+Based on the above analysis, we can further determine the  smooth gradient information matrix  where its each element corresponding to training sample xi is expressed as Nd.
+G
+
+, 
+
+ (9) 
+ 
+
+
+in which ,  and  is calculated using Eq. (3) and Eq. (4). Please note,  is only related to top-k fuzzy rules rather than all the fuzzy rules generated in the sub-classifier at each layer. 1,2,,iN=
+1,2,,jd=
+ijex..
+ijex..
+
+Once the smooth gradient information matrix is determined, the matrix of training samples in the sub-classifier at the next layer are updated as follows .X
+
+, 
+
+ (10) 
+ 
+
+
+in which the parameter  denotes the learning rate [1-2],  where the vector , , and each ( and) is given by Eq. (9). .
+..12,,,TN=Gggg
+()12,,,iiiidggg=g
+1,2,,iN=
+ijg
+1,2,,jd=
+
+B. Theoretical Justification 
+When seeking for fast training of DSA-FC by the above gradient guided learning, the testing performance of DSA-FC may generally degrade, due to the use of only top-k rather than all fuzzy rules in the sub-classifier at each layer. Therefore, the guarantee of enhanced generalization capability of gradient guided learning should be theoretically justified to offset such performance degradation. In this subsection, following [40-41], we may reasonably suppose that these maximum absolute values follow the extreme value distribution  [40-41], and then theoretically analyze the above gradient guided learning in the sense of enhanced generalization capability. .
+
+Given the total number R of fuzzy rules in the sub-classifier at each layer. When choosing top-k fuzzy rules at current layer by calculating the smooth gradient information successively with the extreme value distribution  about the absolute value of , the corresponding output in Eq. (2) and the squared loss function e in Eq. (7) should reflect the successive use of extreme value distribution on the absolute value of  in 
+one-by-one way. However, it is not trivial for us to derive a clear analytical expression about the expectation of e. What is more, referring to the suggestion that not a little few (quite often a half) hidden nodes (fuzzy rules here) should be kept in dropout-based training, k should be bigger than 2 in practice, which is also in accordance with our intuition that if k=1 or k=2, too much information in all fuzzy rules may be lost, especially for large-scale datasets. Therefore, below our theoretical justification will be based on the analysis about the expectation of e in inductive way from k=3. 
+For derivation convenience, we first give the corresponding derivations in the cases of . 1,2k= 
+
+When k=1, the term  in Eq. (2) becomes . According to [40-41], the extreme value distribution follows  where the location parameter  and the scale parameter  [40-41], thus we can easily have ()()rrf.xx
+()()rrrf..xx
+(),... 
+0.577.=
+1.645.=
+
+, 
+
+ (11) 
+ 
+
+. ()()()()()2Varrrrrff.....=..xxxx
+
+ (12) 
+ 
+
+
+After top-1 (also only one) fuzzy rule works on each sub-classifier at each layer, the output in Eq. (2) with the extreme value distribution  can be expressed as 
+. 
+
+ (13) 
+ 
+
+
+Therefore, the expectation and variance of the output y are respectively expressed as 
+ 
+
+ (14) 
+ 
+
+
+and 
+. 
+
+ (15) 
+ 
+
+
+According to Eq. (13), the squared loss function in Eq. (7) can be re-expressed as 
+. 
+
+ (16) 
+ 
+
+
+At this moment, the partial derivative of e in Eq. (16) with res- pect to the consequent part of the first fuzzy rule is expressed as 
+. 
+
+ (17) 
+ 
+
+
+Thus we have 
+. 
+
+ (18) 
+ 
+
+
+When , it means that after the first fuzzy rule among top-k fuzzy rules is determined, the second fuzzy rule with the second maximum absolute value of  is taken by following the corresponding extreme value distribution. In this case, the term  in Eq. (2) becomes , and the corresponding squared loss function becomes 2k=
+()()rrf.xx
+()()()()1121rrrrrf....+.xx
+
+. 
+
+ (19) 
+ 
+
+
+The partial derivative of  in Eq. (19) with respect to the consequent part of the second fuzzy rule is accordingly expressed as Eq. (20), as shown at the bottom of the page. 2e
+
+Thus, the expectation of  in Eq. (20) can be readily expressed as ()2qef..x
+
+. 
+
+ (21) 
+ 
+
+
+When , it means that after the first and the second fuzzy rules among top-k fuzzy rules are determined, the third fuzzy rule with the third maximum absolute value of  is taken by following the corresponding extreme value distribution. In this case, the term  in Eq. (2) becomes , and the corresponding squared loss function becomes Eq. (22), as shown at the bottom of the page. 3k=
+()()()()()()112123111rrrrrrrrf.......+.+..xx
+
+Therefore, the partial derivative of  in Eq. (22) with respect to the consequent part of the third fuzzy rule naturally becomes Eq. (23), as shown at the bottom of the page. 3e
+
+ 
+. 
+
+ (20) 
+ 
+
+
+ 
+. 
+
+ (22) 
+ 
+
+
+ 
+. 
+
+ (23) 
+ 
+
+
+Thus, the expectation of  in Eq. (23) becomes ()3qef..x
+
+. 
+
+ (24) 
+ 
+
+
+When , the term  in Eq. (2) becomes  , and the corresponding squared loss function becomes Eq. (25), as shown at the bottom of the page. 4k=
+()()()()()()()(1121231211111rrrrrrrrrrf.........+.+..+..xx
+())341rr...
+
+In this case, the partial derivative of e4 in Eq. (25) with respect to the consequent part of the fourth fuzzy rule becomes Eq. (26), as shown at the bottom of the page. 
+Thus, the expectation of  in Eq. (26) becomes ()4qef..x
+
+. 
+
+ (27) 
+ 
+
+
+Due to the paper¡¯s space limitation, we omit the correspondi- ng subtle derivations about bigger k values. Even so, according to Eqs. (18), (21), (24) and (27), we can generalize the expectation of  about top-k fuzzy rules as follows ()qkef..x
+
+. 
+
+ (28) 
+ 
+
+
+Since  and [40-41], after simple calculations, the coefficients  of  in Eqs. (18), (21), (24) and (27) are about 0.33, 0.68, 1.35 and 79.50, respectively, which means that  becomes bigger and bigger (than 1) from . a
+()()()1Rqrrrf..=.xxx
+2k.
+
+As for DSA-FC, the smooth gradient information are involved in all fuzzy rules generated in TSKa at each layer. Thus, the squared loss function  of the corresponding sub-classifier TSKa can be expressed as e.
+
+. 
+
+ (29) 
+ 
+
+
+Similarly, the partial derivative of  with respect to  is expressed as e.
+()qfx
+
+. 
+
+ (30) 
+ 
+
+
+The expectation of  in Eq. (30) accordingly be ()qef...x
+
+. 
+
+ (31) 
+ 
+
+
+Comparing Eq. (28) to Eq. (31), we can derive the following relationship between  and : ()qef..x
+()qef...x
+
+. 
+
+ (32) 
+ 
+
+
+Therefore, we accordingly have 
+. 
+
+ (33) 
+ 
+
+
+By accumulating both sides of Eq. (33) with respect to , the relationship between  and  can be further expressed as 1,2,,qR=
+e
+e.
+
+. 
+
+ (34) 
+ 
+
+
+According to Eq. (34), top-k fuzzy rules in the sub-classifier at each layer actually cause three additional regularization terms. Specially, when , as seen in the above, . Therefore, whatever has an adversarial attack or not and b is positive or negative, the second and the fourth terms in Eq. (34) indeed form a convex function about , which actually aim to provide extra generalization capability for ( 1a.
+y
+()qfx
+1,q=
+
+ 
+. 
+
+ (25) 
+ 
+
+
+ 
+. 
+
+ (26) 
+ 
+
+
+). In other words, this observation actually reveals that while DSA-FC has its enhanced generalization capability by means of adversarial attacks on outputs [1], the gradient guided learning here may provide at least comparable or even more generalization capability. What is more, the third term in Eq. (34) actually aims to minimize the co-adaption capability between each fuzzy rule generated in the sub-classifier at each layer. In other words, with the above derivations, we can have the theoretical justification that when , the use of top-k fuzzy rules not only provides extra generalization capability, but also brings extra benefit in avoiding the co-adaption between each fuzzy rule. 2,,R
+
+What is more, according to the above mathematical derivations, when  is replaced with the commonly used sigmoid function and is taken as zero-order consequent part (i.e., (i.e., )) or high-order instead of first-order consequent part [18], we can easily see that the above analysis still holds. This actually means that top-k gradient descent is also justified as the first theoretical attempt for deep neural networks, and the above claims hold for deep high-order fuzzy classifiers. ()r.x
+()0rrTrfp==xpx
+120rrrdppp====
+
+C. Fast Training Procedure 
+In this subsection, we will first state the entire fast training procedure of FTA and then describe how to do prediction for a testing sample by using the resultant deep fuzzy classifier on this testing sample. 
+While the above gradient guided learning is taken to update all original training samples as the inputs of the sub-classifier at 
+ 
+ all fuzzy rulestop-k fuzzy rulessmooth gradient information g'xdx2x1¡­r5r4r3r2r1g'dg'2g'1¡­the training sample xthe training sample xsmooth gradient information g''xdx2x1¡­r5r4r3r2r1g''dg''2g''1¡­smooth gradient information g¡­¡­g1g2gdsmooth gradient information g'''xdx2x1¡­r5r4r3r2r1g'''dg'''2g'''1¡­the training sample xthe training sample xxdx2x1¡­r5r4r3r2r1f1(x)r5r4r3r2r1Gradient guided learningf2(x)f3(x)f4(x)f5(x)
+
+Fig. 2. An illustrative training workflow of FTA on the sub-classifier for three times by FTA at one certain layer, where all the generated fuzzy rules are denoted by , top-k fuzzy rules are denoted by blue circles.  denotes a training sample which will be updated by the smooth gradient information based on the proposed gradient guided learning. The smooth gradient information vector  expresses the average results of smooth gradient information vectors ,  and  obtained by training on the sub-classifier with top-k fuzzy rules for three times. 125,,,rrr
+x
+g
+.g
+..g
+...g
+
+ 
+the next layer, due to the use of only top-k fuzzy rules under adversarial attacks, a training simplification of the sub-classifier at each layer actually appears. In order to keep good trade-off between such a training simplification and the guarantee of training accuracy, after considering randomness from adversarial attacks, we may do such a training simplificat- ion under adversarial attacks for several times (e.g., three times in our experiments) at each layer, and then take the correspon- ding average training results. Even so, our experimental results will reveal that the whole training of DSA-FC based on the above gradient guided learning is still speeded up. Except this, the proposed fast training algorithm FTA keeps the same training steps as in DSA-FC. In addition, each feature of each training sample is mapped into the five fuzzy partitions with linguistically interpretable terms, e.g., {very low, low, medium, high, very high}. Owing to the novel stacked structure of DSA-FC, not too many fuzzy rules are involved by FTA on the sub-classifier at each layer. As a result, FTA still can guarantee promising performance and high interpretability of DSA-FC. 
+Fig. 2 visually presents the training workflow of FTA on the sub-classifier at certain layer. According to Fig. 2, FTA first selects top-k fuzzy rules (denoted by the three blue circles) from all generated fuzzy rules (denoted by the five grey circles) using the above gradient guided learning. Then it trains the sub-classifier at this layer in the same way for three times, which actually means that three sub-classifiers are obtained. We can clearly see from Fig. 2 that after smooth gradient information vectors (respectively denoted as , and ) are calculated, according to Eq. (9), FTA uses their average results (denoted by ) to update the training samples at this layer as the inputs of the next layer. This significantly distinguishes FTA from the learning algorithm of DSA-FC in [1] where all the generated fuzzy rules at this layer are used for the training of the sub-classifier at this layer. .g
+..g
+g
+
+The whole training procedure of FTA is very similar to that of DSA-FC in [1]. Fig. 3 illustrates the entire training workflow of the proposed fast training algorithm FTA. According to Fig. 3, by using gradient guided leaning at each layer, FTA begins with the training of the first sub-classifier at the first layer on the original training samples. After that, FTA generates each in- 
+put of the second sub-classifier as each original training sample 
+ ¡­xdx2x1r5r4r3r2r1r5r4r3r2r1r5r4r3r2r1r5r4r3r2r1¡Æy12L-1g1g2gL-1the training sample xx1=xx2=x1+¦Ëg1xL-1=xL-2+¦ËgL-2...Lthe training sample x2x2dx22x21¡­r5r4r3r2r1f1(x2)r5r4r3r2r1Gradient guided learning for the second layerf2(x2)f3(x2)f4(x2)f5(x2)
+
+Fig. 3. The training workflow of FTA on the deep fuzzy classifier with L layers. 
+ 
+plus smooth gradient information vector g1 determined by top-k fuzzy rules based on the proposed gradient guided learning from the first layer, as shown in the dot-line subfigure in Fig. 3. In the same way, FTA works for the second sub-classifier and generates each training sample plus its corresponding smooth gradient information vector g2 at the second layer as the inputs of the third sub-classifier. Repeat the above procedure until satisfactory performance is achieved or the maximum number of layers is met. 
+The whole training procedure of FTA is summarized in Algorithm 1. Please note, we simply call the original learning algorithm 1 in [1] to train each sub-classifier at each layer. 
+After the resultant deep fuzzy classifier is obtained by Algorithm 1, we can readily use it to make prediction for a testing sample by presenting it as the input into each sub-classifier in the resultant deep fuzzy classifier and then deciding its label by taking majority-voting or averaging strategy on the corresponding outputs of all the sub-classifiers. We take the averaging strategy in our experiments. 
+ 
+ 
+Algorithm 
+ 
+Input:
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ 
+
+
+ 
+IV. EXPERIMENTAL RESULTS AND ANALYSIS 
+In this section, we will give an insight into the performance of FTA. Because we design FTA to speed up the training of our recently-proposed deep fuzzy classifier DSA-FC [1], the original learning algorithm of DSA-FC is naturally taken as the compared algorithm. Since we did not abbreviate the original learning algorithm of DSA-FC, here we denote it as DSA-FC for simplicity, with a slight abuse of the abbreviation word DSA-FC. In addition, since the proposed gradient guided learning behaves like dropout learning [19], the deep neural networks with Bernoulli dropout [19] as well as the 
+state-of-the-art continuous dropout, i.e., Gaussian dropout [21], are taken as the comparison algorithms. Please note, we denote the adopted neural networks with Bernoulli dropout and Gaussian dropout as Bernoulli dropout and Gaussian dropout, respectively, hereafter for simplicity. In order to observe the performance differences between FTA and all the adopted algorithms (especially DSA-FC), eighteen real-world datasets are adopted. Just likewise in [1], in order to examine generalization capabilities and training speeds of the learning algorithms, our observation will mainly be focused on the testing accuracies and training time of the learning algorithms. In order to make our comparative study fair, we conduct each learning algorithm on each adopted dataset for ten runs, and then report the corresponding average results. Also, during each run, as for FTA, the sub-classifier at each layer of the corresponding deep fuzzy classifier is built three times to record the corresponding average results. 
+A. Experimental Setup 
+TABLE I 
+DESCRIPTIONS OF THE ADOPTED DATASETS 
+# 
+ Datasets 
+ #Sizes 
+ #Features 
+ #Classes 
+ 
+
+1 
+ Waveform(WAV) 
+ 5000 
+ 21 
+ 3 
+ 
+2 
+ Phoneme(PHO) 
+ 5404 
+ 5 
+ 2 
+ 
+3 
+ Musk(MUS) 
+ 6598 
+ 166 
+ 2 
+ 
+4 
+ ElectricalGridStability(EGS) 
+ 10000 
+ 13 
+ 2 
+ 
+5 
+ Nursery(NUR) 
+ 12960 
+ 8 
+ 5 
+ 
+6 
+ HTRU2(HTR) 
+ 17898 
+ 8 
+ 2 
+ 
+7 
+ Avila(AVI) 
+ 20867 
+ 10 
+ 12 
+ 
+8 
+ CreditCardClients(CCC) 
+ 30000 
+ 23 
+ 2 
+ 
+9 
+ Adult(ADU) 
+ 48841 
+ 14 
+ 2 
+ 
+10 
+ Shuttle(SHU) 
+ 58000 
+ 9 
+ 8 
+ 
+11 
+ InternetFirewall(INF) 
+ 65532 
+ 11 
+ 4 
+ 
+12 
+ Connect(CON) 
+ 67757 
+ 42 
+ 3 
+ 
+13 
+ ConfLongDemo(CLD) 
+ 114434 
+ 3 
+ 3 
+ 
+14 
+ ClickStream(CLS) 
+ 165474 
+ 13 
+ 4 
+ 
+15 
+ SkinSegmentation(SKI) 
+ 245057 
+ 3 
+ 2 
+ 
+16 
+ Covertype(COV) 
+ 495126 
+ 54 
+ 2 
+ 
+17 
+ Kddcup(KDD) 
+ 494020 
+ 41 
+ 23 
+ 
+18 
+ Poker(POK) 
+ 946798 
+ 10 
+ 2 
+ 
+
+
+ 
+All the adopted real-world datasets can be downloaded from the UCI [36] and KEEL [37] data repositories, and their details are summarized in Table I. According to Table I, the number of data samples ranges from 5000 to 946798, the number of features from 3 to 166, and the number of data classes from 2 to 23. Since the number of the data samples in each of the first eight datasets are less than 30000, as for DSA-FC and FTA, the number R of fuzzy rules generated in the sub-classifier at each layer is simply optimized over the set . As for the remaining ten large-scale datasets, the number R of fuzzy rules generated in the sub-classifier at the first layer is initially set to be a comparatively big value. According to the powerful stacked generalization principle [1,7-9], the number R of fuzzy rules generated in the remaining sub-classifiers may gradually decrease along with the corresponding structures. More details about the parameter  for these ten datasets are summarized in Table II. Take the dataset SKI as an example, the sub-classifier at the first layer optimizes the number R of fuzzy rules over . Along with the sub-classifiers at the subsequent layers, R¡¯s search ranges decrease gradually with the interval being 10. That is to say, with this interval, the search range at the second layer becomes , and for the third layer, the search range becomes . This procedure continues until the best performance or the maximum number of layers is achieved. As for Bernoulli dropout [19] and Gaussian dropout [21], for fair comparison, the number of hidden layers is comparably set to be the number of layers of the deep fuzzy classifier by FTA, and the number of hidden nodes in each hidden layer is also comparably set to be the number of fuzzy rules used in the sub-classifier at each layer of the deep fuzzy classifier by FTA. ..2,3,,9,10
+R
+..50,60,,140,150
+..40,50,,130,140
+..30,40,,120,130
+
+ 
+TABLE II 
+NUMBER OF FUZZY RULES IN THE SUB-CLASSIFIER AT EACH LAYER ON THE TEN DATASETS 
+Datasets 
+ Ranges  
+  Intervals 
+ 
+
+ADU 
+ 50:5:100 
+ 5 
+ 
+SHU 
+ 50:5:100 
+ 10 
+ 
+INF 
+ 50:5:100 
+ 10 
+ 
+CON 
+ 100:10:220 
+ 10 
+ 
+CLD 
+ 50:10:150 
+ 10 
+ 
+CLS 
+ 50:10:150 
+ 10 
+ 
+SKI 
+ 50:10:150 
+ 10 
+ 
+COV 
+ 30:5:150 
+ 5 
+ 
+KDD 
+ 30:5:150 
+ 5 
+ 
+POK 
+ 50:10:250 
+ 10 
+ 
+
+
+ 
+As for both DSA-FC and FTA, the involved parameters are the number R of fuzzy rules and the regularization parameter  in the first-order fuzzy sub-classifier at each layer, the percentage S for adversarial attacks on actual label sets of the given datasets and the learning rate  [1-2] in Eq. (10) for updating the inputs of each layer. The regularization parameter  is optimized over the set  according to [27,35], and the parameters S and  adopt the recommended values, i.e., S=0.05(5%) and  according to [1]. All the hyperparameters of Bernoulli and Gaussian dropouts are set to follow [17,21]. Besides, all the parameters are fairly optimized for each adopted algorithm by the grid search strategy with a stratified ten-fold cross-validation. For each adopted dataset, eighty percentage of all the samples are randomly taken as training dataset, and the remaining ones as testing dataset. All experiments in this study are conducted on Matlab R2015b on a desktop computer equips with Intel(R) Core(TM) i7-8700K CPU with 3.20GHz frequency, 64G memory space, and 64 bit Windows 10 Ultimate System. .
+.
+..544510,10,,10,10..
+.
+0.001.=
+
+B. Performance on Real-world Datasets 
+This subsection presents comparative study of the proposed learning algorithm FTA against our recent deep learning algorithm DSA-FC [1], Bernoulli dropout and Gaussian dropout [19,21] on eighteen real-world datasets. Table III shows the average testing accuracies of the adopted algorithms on the adopted real-world datasets. In Table III, the average testing accuracy is denoted as Acc¡ÀStd where Acc denotes the average testing accuracy and Std denotes the corresponding standard deviation. ¡°--¡± denotes the standard deviation being 
+smaller than 10-4.  and L denote the total number of fuzzy rules and the total number of the layers in the deep fuzzy classifiers built by both DSA-FC and FTA, respectively. Rl denotes the total number of fuzzy rules in the sub-classifier at each layer of the deep fuzzy classifier by DSA-FC, and k denotes the total number of top-k fuzzy rules at each layer of the deep fuzzy classifier by FTA. R
+
+The testing accuracies listed in Table III indeed verify that Gaussian dropout can outperform Bernoulli dropout in most cases [21]. Besides, FTA outperforms Gaussian dropout on 11 
+ 
+TABLE III 
+AVERAGE TESTING ACCURACIES ON REAL-WORLD DATASETS BY BOTH ADOPTED ALGORITHMS 
+Dat
+ DSA-FC 
+ FTA 
+ Bernoulli 
+
+ Gaussian 
+
+ 
+
+Acc 
+ () ,R.
+
+ L 
+ Rl 
+ Acc 
+ () ,R.
+
+ L 
+ k 
+ Acc 
+ Acc 
+ 
+WAV 
+ 68.73¡À0.90 
+ (37.8,10-3) 
+ 4 
+ 9.8-9.8-9.2-9.0 
+ 66.79¡À2.11 
+ (18,10-4) 
+ 2 
+ 3-3 
+ 71.80¡À-- 
+ 71.90¡À-- 
+ 
+PHO 
+ 79.40¡À0.54 
+ (48.2,10-5) 
+ 5 
+ 9.8-9.8-9.8-10.0-8.8 
+ 76.48¡À0.79 
+ (18,10-5) 
+ 2 
+ 3-3 
+ 74.99¡À0.24 
+ 75.82¡À-- 
+ 
+MUS 
+ 92.26¡À0.22 
+ (30.0,10-5) 
+ 3 
+ 10.0-10.0-10.0 
+ 91.58¡À0.36 
+ (27,10-4) 
+ 3 
+ 3-3-3 
+ 85.11¡À0.02 
+ 85.26¡À0.02 
+ 
+EGS 
+ 92.52¡À0.47 
+ (30.0,10-5) 
+ 3 
+ 10.0-9.9-9.7 
+ 93.17¡À0.04 
+ (18,10-3) 
+ 3 
+ 3-3-3 
+ 96.80¡À0.13 
+ 97.60¡À-- 
+ 
+NUR 
+ 46.55¡À1.82 
+ (40.0,10-5) 
+ 4 
+ 10.0-10.0-10.0-10.0 
+ 44.61¡À2.34 
+ (36,10-5) 
+ 4 
+ 3-3-3-3 
+ 44.85¡À-- 
+ 44.59¡À-- 
+ 
+HTR 
+ 93.99¡À0.04 
+ (47.0,10-5) 
+ 5 
+ 10.0-10.0-9.5-9.5-9.0 
+ 93.49¡À0.04 
+ (45,10-5) 
+ 5 
+ 3-3-3-3-3 
+ 90.71¡À0.02 
+ 91.60¡À0.28 
+ 
+AVI 
+ 28.85¡À-- 
+ (45.4,104) 
+ 5 
+ 15.4-13.8-10.2-4.0-2.0 
+ 28.12¡À2.63 
+ (36,104) 
+ 4 
+ 3-3-3-3 
+ 29.51¡À0.51 
+ 30.33¡À0.02 
+ 
+CCC 
+ 79.82¡À0.15 
+ (27.5,10-5) 
+ 3 
+ 9.5-9.0-9.0 
+ 83.61¡À0.02 
+ (27,10-4) 
+ 3 
+ 3-3-3 
+ 82.42¡À0.07 
+ 82.47¡À0.04 
+ 
+ADU 
+ 92.74¡À0.05 
+ (112.5,10-2) 
+ 2 
+ 58.5-54.0 
+ 93.07¡À0.07 
+ (45,10-5) 
+ 2 
+ 8-7 
+ 84.39¡À0.03 
+ 84.07¡À0.06 
+ 
+SHU 
+ 74.90¡À-- 
+ (155.5,10-5) 
+ 5 
+ 50.5-43.0-31.0-20.5-10.5 
+ 75.20¡À-- 
+ (75,10-5) 
+ 5 
+ 7-6-5-4-3 
+ 78.38¡À0.13 
+ 78.25¡À0.03 
+ 
+INF 
+ 92.28¡À-- 
+ (144.0,10-5) 
+ 2 
+ 75.5-68.5 
+ 93.71¡À-- 
+ (51,10-4) 
+ 2 
+ 9-8 
+ 94.68¡À0.51 
+ 95.58¡À-- 
+ 
+CON 
+ 57.82¡À0.26 
+ (380,10-5) 
+ 2 
+ 200.0-180.0 
+ 52.23¡À0.34 
+ (81,10-5) 
+ 2 
+ 14-13 
+ 65.53¡À0.04 
+ 65.68¡À0.23 
+ 
+CLD 
+ 52.14¡À0.05 
+ (327,10-5) 
+ 5 
+ 115.0-80.0-60.0-50.0-22.0 
+ 52.48¡À0.05 
+ (123,10-5) 
+ 5 
+ 10-10-8-6-7 
+ 47.92¡À0.13 
+ 47.65¡À0.11 
+ 
+CLS 
+ 38.60¡À0.07 
+ (270,10-4) 
+ 3 
+ 97.0-91.0-82.0 
+ 42.31¡À0.23 
+ (87,10-4) 
+ 3 
+ 10-10-9 
+ 46.91¡À0.40 
+ 47.29¡À0.29 
+ 
+SKI 
+ 93.77¡À0.01 
+ (182,10-5) 
+ 2 
+ 102.0-80.0 
+ 93.71¡À0.04 
+ (63,10-5) 
+ 2 
+ 11-10 
+ 92.48¡À0.42 
+ 92.10¡À-- 
+ 
+COV 
+ 75.88¡À0.08 
+ (190.5,10-5) 
+ 3 
+ 65.0-65.0-60.5 
+ 77.33¡À0.16 
+ (72,10-5) 
+ 3 
+ 8-8-8 
+ 76.31¡À0.59 
+ 76.32¡À-- 
+ 
+KDD 
+ 63.18¡À0.67 
+ (221,10-5) 
+ 4 
+ 61.0-56.0-53.0-51.0 
+ 63.08¡À0.51 
+ (87,10-5) 
+ 4 
+ 8-7-7-7 
+ 48.63¡À0.01 
+ 48.47¡À0.05 
+ 
+POK 
+ 61.53¡À0.01 
+ (185,10-5) 
+ 2 
+ 100.0-85.0 
+ 59.45¡À0.05 
+ (57,10-5) 
+ 2 
+ 10-9 
+ 54.19¡À0.04 
+ 54.35¡À0.05 
+ 
+
+
+ 
+out of 18 real-world datasets. This is because top-k fuzzy rules are selected by the proposed gradient guided learning while both Bernoulli and Gaussian dropouts essentially choose hidden nodes randomly. After FTA is compared to both Bernoulli and Gaussian dropouts, below our experimental organization mainly aims at observing/examining whether FTA generates less fuzzy rules (hence better generalization capability and interpretability) than DSA-FC in the resultant deep fuzzy classifiers under comparable or even better testing performances on all the adopted datasets.  
+According to Table III, when FTA attempts to realize fast training of our recent deep fuzzy classifier DSA-FC [1], we may be a little afraid that its classification performance becomes very inferior to the original learning algorithm. Fortunately, the following statistical results by using recently-developed statistical method¡ªWilcoxon signed-ranks test [42-43] on the obtained average testing accuracies in Table III can help us resolve such a concern. As a non-parametric statistical method based on ranking the differences between the performances of two classifiers, the Wilcoxon signed-ranks test consists of the following steps [42] with the null-hypothesis that the two adopted algorithms perform equally well on all the adopted real-world datasets. 
+Step 1: As for the ¡°Ranks¡± column in Table IV, we first rank the differences (denoted by di (see Table IV)) between the average testing accuracies (see Table III) of both DSA-FC and FTA on each adopted dataset according to their absolute values from the smallest to the largest value. It should be noted that the average ranks are assigned to the same absolute difference in the case of a tie [42-43]. For example, both DSA-FC and FTA have the same absolute difference on WAV and NUR being 1.94, the corresponding ranks are 12 and 13. The sum of the two ranks is 25. As a result, we can get a mean rank of 12.5 which is assigned to both the absolute differences of 1.94. 
+Step 2: Based on the ¡°di¡± column in Table IV, we then calc- ulate the sum of positive ranks, denoted as , on the real- world datasets on which FTA outperforms DSA-FC, also the sum of negative ranks, denoted as , for the opposite. If there exist , the corresponding ranks should be added to  and . Therefore,  and  are respectively expressed as R+
+R.
+0id=
+
+ 
+
+ (35) 
+ 
+
+
+and 
+. 
+
+ (36) 
+ 
+
+
+Please note, if there exists an odd number of , one of them is ignored.  
+Step 3: Lastly, the null-hypothesis is rejected if the minimum value of  and  is equal or less than the baseline critical value which is determined based on the number of adopted datasets and a confidence level . Otherwise, the null-hypothesis cannot be rejected [42-43]. .
+
+From Table IV, we can obtain that  and , therefore, the minimum of  and  is . In addition, the number of all the real-world datasets is 18, and the confi- dence level  is taken as , the baseline critical value is 40 [42-43]. Therefore, the null-hypothesis cannot be rejected because the minimum value  is bigger than 40. Hence, based on the above statistical results on Table IV, we can conclude that FTA keeps comparable testing performance to 73.0R+=
+98.0R.=
+73.0R+=
+.
+0.05.=
+73.0R+=
+
+DSA-FC on all the adopted datasets. With these statistical results, now according to both Table III and our experimental records, we have the following more observations. 
+ 
+TABLE IV 
+COMPARISON OF CLASSIFICATION PERFORMANCES OF BOTH DSA-FC AND FTA BASED ON WILCOXON SIGNED-RANKS TEST 
+Datasets 
+ DSA-FC 
+ FTA 
+ Differences 
+
+
+ Absolute 
+ Ranks 
+ 
+
+WAV 
+ 68.73 
+ 66.79 
+ -1.94 
+ 1.94 
+ 12.5 
+ 
+PHO 
+ 79.40 
+ 76.48 
+ -3.29 
+ 2.92 
+ 15 
+ 
+MUS 
+ 92.26 
+ 91.58 
+ -0.68 
+ 0.68 
+ 8 
+ 
+EGS 
+ 92.52 
+ 93.17 
+ +0.65 
+ 0.65 
+ 7 
+ 
+NUR 
+ 46.55 
+ 44.61 
+ -1.94 
+ 1.94 
+ 12.5 
+ 
+HTR 
+ 93.99 
+ 93.49 
+ -0.50 
+ 0.50 
+ 6 
+ 
+AVI 
+ 28.85 
+ 28.12 
+ -0.73 
+ 0.73 
+ 9 
+ 
+CCC 
+ 79.82 
+ 83.61 
+ +3.79 
+ 3.79 
+ 17 
+ 
+ADU 
+ 92.74 
+ 93.07 
+ +0.33 
+ 0.33 
+ 4 
+ 
+SHU 
+ 74.90 
+ 75.20 
+ +0.30 
+ 0.30 
+ 3 
+ 
+INF 
+ 92.28 
+ 93.71 
+ +1.43 
+ 1.43 
+ 10 
+ 
+CON 
+ 57.82 
+ 52.23 
+ -5.59 
+ 5.59 
+ 18 
+ 
+CLD 
+ 52.14 
+ 52.48 
+ +0.34 
+ 0.34 
+ 5 
+ 
+CLS 
+ 38.60 
+ 42.31 
+ +3.71 
+ 3.71 
+ 16 
+ 
+SKI 
+ 93.77 
+ 93.71 
+ -0.06 
+ 0.06 
+ 1 
+ 
+COV 
+ 75.88 
+ 77.33 
+ +1.45 
+ 1.45 
+ 11 
+ 
+KDD 
+ 63.18 
+ 63.08 
+ -0.10 
+ 0.10 
+ 2 
+ 
+POK 
+ 61.53 
+ 59.45 
+ -2.08 
+ 2.08 
+ 14 
+ 
+
+
+ 
+(1) According to ¡¯s values in Table III, FTA generates a little less fuzzy rules than DSA-FC in the resultant deep fuzzy classifiers on the first eight small-scale datasets, i.e., WAV, PHO, MUS, EGS, NUR, HTR, AVI and CCC. However, with the increase of the total number of data samples, FTA generates less and even much less fuzzy rules than DSA-FC for the resultant sub-classifier at each layer, especially on the last ten datasets, while keeping comparable classification performance to DSA-FC. That is, FTA indeed makes the resultant deep fuzzy classifier to have better generalization capability. 
+(2) For both DSA-FC and FTA on all the adopted datasets, the total number of the layers in the resultant deep fuzzy classifiers generally ranges from 2 to 5, which is in line with the observations in our recent work about DSA-FC [1]. However, too many layers may bring damage to the manifold structure of the original inputs and hence the testing performances of both DSA-FC and FTA may accordingly not be improved and even may have overfitting phenomenon. Due to the space limitation of this paper, here we take the datasets MUS and CON as an example. According to our experimental records, with five layers, the average testing accuracy by DSA-FC for the sub-classifier at each layer is ¡°91.24¡À0.20¡±, ¡°91.15¡À0.35¡±, ¡°92.26¡À0.22¡±, ¡°92.12¡À0.16¡± and ¡°92.24¡À0.30¡±, respectively, on MUS, and ¡°56.42¡À0.11¡±, ¡°57.82¡À0.26¡±, ¡°53.78¡À0.10¡±, ¡°56.24¡À0.34¡± and ¡°56.91¡À0.29¡±, respectively, on CON. The average testing accuracy by FTA for the sub-classifier at each layer is ¡°90.56¡À0.44¡±, ¡°90.48¡À0.54¡±, ¡°91.58¡À0.36¡±, ¡°91.32¡À0.41¡± and ¡°91.48¡À0.57¡±, respectively, on MUS, and ¡°51.85¡À0.24¡±, ¡°52.23¡À0.34¡±, ¡°52.05¡À0.36¡±, ¡°49.89¡À0.23¡± and ¡°50.99¡À0.55¡±, respectively, on CON. Both the two adopted algorithms obtain the best average testing accuracies at the third layer on MUS and the second layer on CON. After that, embedding more smooth information into the original inputs, with the increase of the layers, cannot lift the testing performances of the two adopted algorithms. The numbers of layers of the resultant deep fuzzy classifiers by the two adopted algorithms are recommended to be set from 2 to 5 in most cases according to our expensive experiments. 
+ 
+TABLE V 
+TRAINING TIME (SECONDS) FOR EACH OF THE ADOPTED ALGORITHMS 
+Datasets 
+ DSA-FC 
+ FTA 
+ B
+ Gaussian dropout 
+ 
+
+WAV 
+ 2.9387¡À0.0652 
+ 2.1219¡À0.0373 
+ 1.4323¡À0.0010 
+ 4.6865¡À0.0013 
+ 
+PHO 
+ 0.5675¡À0.0506 
+ 0.1419¡À0.0308 
+ 1.7759¡À0.0417 
+ 3.5935¡À0.0231 
+ 
+MUS 
+ 287.6500¡À1.9167 
+ 152.6839¡À1.1677 
+ 33.9761¡À3.2987 
+ 119.2712¡À0.5938 
+ 
+EGS 
+ 2.2375¡À0.0862 
+ 1.2005¡À0.0295 
+ 3.6713¡À0.0651 
+ 13.4254¡À0.0402 
+ 
+NUR 
+ 1.9117¡À0.0467 
+ 0.9250¡À0.0361 
+ 2.6581¡À0.0070 
+ 7.1263¡À0.0214 
+ 
+HTR 
+ 2.7109¡À0.0484 
+ 1.6263¡À0.0180 
+ 8.3276¡À0.0361 
+ 25.2971¡À0.1300 
+ 
+AVI 
+ 5.7070¡À0.1398 
+ 2.5568¡À0.0586 
+ 8.1916¡À0.0419 
+ 24.3157¡À0.0848 
+ 
+CCC 
+ 16.0078¡À0.1875 
+ 8.8307¡À0.0616 
+ 7.8355¡À0.0310 
+ 23.7411¡À0.0512 
+ 
+ADU 
+ 51.2547¡À0.5670 
+ 34.1526¡À0.4862 
+ 36.4238¡À0.1554 
+ 115.3221¡À0.3628 
+ 
+SHU 
+ 53.1094¡À0.4313 
+ 23.3776¡À0.0740 
+ 63.8168¡À1.7194 
+ 251.4211¡À3.0453 
+ 
+INF 
+ 44.8867¡À0.2402 
+ 19.5047¡À0.1450 
+ 58.0331¡À0.3578 
+ 683.9503¡À0.0458 
+ 
+CON 
+ 1.7950e+03¡À1.3184 
+ 696.4922¡À0.5755 
+ 564.1212¡À3.0321 
+ 2.1420e+03¡À14.3522 
+ 
+CLD 
+ 44.1250¡À0.1484 
+ 16.3346¡À0.0758 
+ 378.1052¡À2.1351 
+ 782.9235¡À2.3578 
+ 
+CLS 
+ 293.3281¡À0.4766 
+ 114.6911¡À0.3403 
+ 176.0999¡À1.2629 
+ 670.0355¡À2.6825 
+ 
+SKI 
+ 44.8047¡À0.3477 
+ 20.1211¡À0.2988 
+ 267.3580¡À1.0483 
+ 105.6186¡À0.1168 
+ 
+COV 
+ 9.5120e+03¡À54.6224 
+ 3.9947e+03¡À21.7765 
+ 1.1947+03¡À1.4372 
+ 2.7779e+03¡À1.7327 
+ 
+KDD 
+ 5.6036e+03¡À2.5411 
+ 2.4568e+03¡À1.6870 
+ 1.2817e+03¡À17.4792 
+ 2.8358e+03¡À35.0315 
+ 
+POK 
+ 757.0977¡À0.6270 
+ 305.0273¡À0.3496 
+ 2.0364e+03¡À2.0365 
+ 4.2775e+03¡À18.8058 
+ 
+
+
+ 
+(3) Except for the above statistical results, FTA actually obtains better testing accuracies than DSA-FC on EGS, CCC, ADU, SHU, INF, CLD, CLS and COV, and keeps comparable testing accuracies to DSA-FC on MUS, HTR, AVI, SKI and KDD. Please note, according to the column denoted as ¡°k¡± in Table III, the value of k is actually set to be equal to , following [38-39], which is much less than the number of all generated fuzzy rules R used in the sub-classifier at each layer of DSA-FC. Although the top-k fuzzy rules are selected from all generated fuzzy rules to train the sub-classifier at each layer, FTA can still keep comparable or even better classification performance to DSA-FC. This is in accordance with our theoretical justification in Subsection III.B. In other words, the implementation of top-k fuzzy rules based on the gradient R
+
+guided learning indeed experimentally brings less co-adaption capability between fuzzy rules and hence better generalization capability of the resultant deep fuzzy classifier by FTA. 
+Since FTA trains the sub-classifier at each layer using gradient guided learning with top-k fuzzy rules, the training of each sub-classifier is simplified and hence the whole training of FTA on each dataset will become desirably fast. Table V records the training time of both DSA-FC and FTA on all the adopted datasets. In addition, Table V also reports the training time of Bernoulli and Gaussian dropouts on all the adopted datasets. According to Table V, we have the following observations: 
+(1) Due to the use of gradient guided learning with top-k fuzzy rules in the sub-classifier at each layer, with comparable or even better classification performance, FTA consumes a little less time than DSA-FC when training on WAV, PHO, EGS, NUR, HTR and AVI. What is more, this phenomenon becomes increasingly evident along with the increasing number of data samples or feature dimensions, e.g., MUS, CCC, SHU, INF, CON, CLD, CLS, SKI, COV, KDD and POK. Please note, FTA trains the sub-classifier at each layer three times while DSA-FC does it only once at each layer. 
+(2) Although our comparative study mainly focuses on DSA-FC and FTA, we should keep in mind that the training time of DSA-FC (hence FTA) obviously depends on the dimensions of the adopted datasets [1] when comparing DSA-FC and FTA with Bernoulli and Gaussian dropouts. This can be manifested from Table V. For example, owing to high dimensions of MUS, CON, COV and KDD, DSA-FC and/or FTA occupy more training time than Bernoulli and Gaussian dropouts in most cases for these four datasets. However, both DSA-FC and FTA require much less training time than Bernoulli and Gaussian dropouts for the adopted datasets with low dimensions, see PHO, NUR, HTR, AVI, SHU, INF, CLD, CLS, SKI and POK in most cases for these ten datasets. 
+C. Interpretability and Parameter Analysis 
+Since gradient guided learning works on the sub-classifier at each layer for better generalization capability, it is important for us to investigate how top-k fuzzy rules impact on the testing performance of FTA. Specially, on one hand, as stated in Subsection IV.A, there is a comparatively small search range for tuning the parameter R used for FTA on the first eight real-world datasets. On the other hand, we consider the paper¡¯s space limitation. Therefore, in this subsection we will mainly focus on both the average classification performance and the corresponding training time of FTA with different k values on the remaining ten large-scale datasets. In addition, when running FTA using top-k fuzzy rules with 4k, 6k and 8k where  on the first eight real-world datasets, the values of them are bigger than R. In this case, FTA degenerates into DSA-FC. Thus, we only investigate how the parameter k affects the testing performance of FTA on the remaining ten adopted datasets. In our experiments, we set the number of layers to be 5, the learning rate  to be 0.001, and the total number of fuzzy rules R at each layer as in Table II. In addition, for fair comparison, we keep almost the same number R of fuzzy rules for training the sub-classifier at each layer when selecting different k values. Table VI reports the average testing accuracies and training time of FTA with k, 2k, 4k and 8k, where , on the adopted large-scale datasets. According to Table VI, average testing accuracies are slightly enhanced and the training time evidently increases in most cases, with the increase of the k value in the sub-classifier at each layer, which actually implies that k should not be a relatively big value. Please note, for example, when  for some datasets, the construction of each sub-classifier by FTA is the same as that by DSA-FC with R, for three times. In order to achieve good tradeoff between the testing performance and training time of  kR=
+.
+8kR.
+
+ 
+TABLE VI 
+AVERAGE TESTING ACCURACIES AND AVERAGE TRAINING TIME (SECONDS) OF FTA WITH DIFFERENT VALUES OF k ON THE LARGE-SCALE DATASETS 
+Training times 
+ FTA (k) 
+ FTA (2k) 
+ FTA (4k) 
+ FTA (6k) 
+ FTA (8k) 
+ 
+
+ADU 
+ Acc 
+ 93.07¡À0.07 
+ 93.74¡À0.06(+0.67) 
+ 93.76¡À0.05(+0.69) 
+ 94.24¡À0.03(+1.17) 
+ 94.60¡À0.03(+1.53)* 
+ 
+T 
+ 34.1526¡À0.4862 
+ 43.1276¡À1.0625 
+ 52.3646¡À0.4466 
+ 66.0924¡À1.0931 
+ 77.2201¡À0.5501 
+ 
+SHU 
+ Acc 
+ 75.20¡À-- 
+ 75.23¡À0.00(+0.03) 
+ 74.92¡À0.00(-0.28) 
+ 75.24¡À0.00(+0.04) 
+ 75.00¡À0.00(-0.20)* 
+ 
+T 
+ 23.3776¡À0.0740 
+ 30.5456¡À0.2346 
+ 40.3646¡À0.3625 
+ 49.0000¡À0.1432 
+ 54.5117¡À0.5445 
+ 
+INF 
+ Acc 
+ 93.71¡À-- 
+ 93.50¡À--(-0.21) 
+ 93.58¡À--(-0.13) 
+ 93.57¡À--(-0.14) 
+ 93.61¡À0.00(-0.10) 
+ 
+T 
+ 19.5047¡À0.1450 
+ 25.8633¡À0.1257 
+ 30.1159¡À0.3262 
+ 36.9297¡À0.0638 
+ 44.4139¡À0.1289 
+ 
+CON 
+ Acc 
+ 52.23¡À0.34 
+ 52.35¡À0.27(+0.12) 
+ 53.53¡À0.26(+1.30) 
+ 56.22¡À0.67(+3.99) 
+ 56.85¡À0.58(+4.62) 
+ 
+T 
+ 696.4922¡À0.5755 
+ 752.9570¡À6.1081 
+ 906.9948¡À0.7370 
+ 1.0639e+03¡À1.0221 
+ 1.2322e+03¡À1.5182 
+ 
+CLD 
+ Acc 
+ 52.48¡À0.05 
+ 51.95¡À0.08(-0.53) 
+ 52.09¡À0.10(-0.39) 
+ 52.49¡À0.03(+0.01) 
+ 52.66¡À0.01(+0.18) 
+ 
+T 
+ 16.3346¡À0.0758 
+ 17.8490¡À0.0901 
+ 22.7314¡À0.1385 
+ 28.3255¡À0.1318 
+ 33.6172¡À0.1078 
+ 
+CLS 
+ Acc 
+ 42.31¡À0.23 
+ 40.23¡À0.06(-2.08) 
+ 41.43¡À0.23(-0.88) 
+ 39.48¡À0.29(-2.83) 
+ 40.16¡À0.71(-2.15) 
+ 
+T 
+ 114.6911¡À0.3403 
+ 133.5013¡À0.2704 
+ 168.8151¡À0.3151 
+ 206.4401¡À0.1667 
+ 247.2344¡À0.3915 
+ 
+SKI 
+ Acc 
+ 93.71¡À0.04 
+ 93.78¡À0.02(+0.07) 
+ 93.80¡À0.01(+0.09) 
+ 93.79¡À0.01(+0.08) 
+ 93.76¡À0.03(+0.05)* 
+ 
+T 
+ 20.1211¡À0.2988 
+ 27.8607¡À0.1999 
+ 35.0156¡À0.1367 
+ 39.9193¡À1.8372 
+ 48.0286¡À0.2057 
+ 
+COV 
+ Acc 
+ 77.33¡À0.16 
+ 77.97¡À0.49(+0.64) 
+ 77.36¡À0.25(+0.03) 
+ 77.51¡À0.28(+0.18) 
+ 77.40¡À0.22(+0.07) 
+ 
+T 
+ 3.9947e+03¡À21.7765 
+ 4.2410e+03¡À1.2266 
+ 5.5730e+03¡À1.6328 
+ 7.0423e+03¡À1.8641 
+ 8.4991e+03¡À3.9705 
+ 
+KDD 
+ Acc 
+ 63.08¡À0.51 
+ 63.13¡À--(+0.05) 
+ 63.05¡À0.02(-0.03) 
+ 63.16¡À0.02(+0.08) 
+ 63.20¡À0.05(+0.12)* 
+ 
+T 
+ 2.4568e+03¡À1.6870 
+ 2.8836e+03¡À2.7096 
+ 3.8470e+03¡À5.9948 
+ 4.8384e+03¡À2.9082 
+ 5.8358e+03¡À3.0378 
+ 
+POK 
+ Acc 
+ 59.45¡À0.05 
+ 59.96¡À0.04(+0.51) 
+ 60.98¡À0.04(+1.53) 
+ 61.31¡À0.02(+1.86) 
+ 61.38¡À0.02(+1.93) 
+ 
+T 
+ 305.0273¡À0.3496 
+ 326.9310¡À0.8665 
+ 413.1966¡À0.1660 
+ 513.4505¡À0.3437 
+ 631.2057¡À0.3919 
+ 
+
+
+* denotes the case of . 
+ 
+FTA, according to our extensive experiments, we recommend that an appropriate k value (k>2) may be set to be . R
+
+Finally let us quantitatively analyze the interpretability of the resultant deep fuzzy classifier by FTA from the perspective of the model complexity [1]. In our recent work [1], DSA-FC maintains high interpretability by mapping each feature of a data sample into five fixed fuzzy partitions, i.e., {very low, low, medium, high, very high}. Therefore, each fuzzy rule used in the sub-classifier at each layer becomes an interpretable fuzzy rule. What is more, due to the stacked structure [1,7-9], it requires less fuzzy rules to train DSA-FC than the zero-order or first-order fuzzy classifiers. As a result, DSA has good interpretability since DSA-FC involves less parameters to be trained in terms of the model complexity [1]. As stated in [1], the numbers of the parameters to be trained in the IF-parts and THEN-parts of each interpretable first-order fuzzy rule in the sub-classifier at each layer are respectively  and . As a result, the total number of the parameters to be trained in DSA-FC is . Let us keep in mind that FTA can keep DSA-FC¡¯s stacked structure based on adversarial learning [1-6], while it uses top-k fuzzy rules selected from all generated fuzzy rules to train the sub-classifier three times at each layer. Therefore, the total number of the parameters to be trained in FTA is  in which  denotes the corresponding k value at the lth layer. For the first eight datasets where the numbers of data samples or feature dimensions are obviously less than those of the remaining ten datasets, the number of the parameters trained by FTA is a little less than that trained by DSA-FC. Take the dataset NUR as an example. According to Table I, the number of feature dimensions in NUR is 8. According to Table III, DSA-FC needs four layers to obtain its best average testing accuracy of 46.55%. The number of fuzzy rules generated to train the sub-classifier at each layer is 10 according to the ¡°¡± column. Therefore, the parameters to be trained by DSA-FC is . As for FTA, it also needs four layers to obtain its best average testing accuracy of 44.61%. The number of fuzzy rules used to train the sub-classifier at each layer is 3 according to the ¡°k¡± column. Therefore, the parameters to be trained by FTA is . However, for the remaining ten large-scale datasets, the numbers of parameters trained by FTA are evidently less than those trained by DSA-FC. Take the dataset COV as an example, as reported in Table III, DSA-FC needs three layers to obtain the best average testing accuracy of 75.88%. The numbers of the generated fuzzy rules at these three layers are 65, 65 and 60, respectively. Hence, the total number of parameters involved in DSA-FC is  . FTA needs three layers to obtain the best average testing accuracy of 77.33%. However, due to the use of top-k fuzzy rules, the total numbers of fuzzy rules at these three layers are 8, 8 and 8, respectively, as listed in the ¡°k¡± column in Table III. As a result, the total number of the parameters involved in FTA is . In other words, FTA uses much less parameters than DSA-FC. Please note, FTA trains the sub-classifier at each layer for three times. In terms of both the number of fuzzy rules and the number of the parameters (i.e., the model complexity) in Table VII, the resultant deep fuzzy classifier by FTA has obviously better interpretability than that by DSA-FC on these large-scale datasets. 2lRd
+()1lRd+
+()131LllRd=.+....
+()1331LllKd=.+....
+lK
+lR
+()()101010103811000+++..+=
+()()33333381900.+++..+=
+()656560++.
+()354130970.+=
+()()3888354111736.++..+=
+
+ 
+TABLE VII 
+MODEL COMPLEXITIES FOR BOTH DSA-FC AND FTA 
+Datasets 
+ No. of Parameters by 
+ No. of Parameters by 
+ 
+
+WAV 
+ 2304 
+ 1152 
+ 
+PHO 
+ 720 
+ 288 
+ 
+MUS 
+ 14970 
+ 13473 
+ 
+EGS 
+ 1120 
+ 1080 
+ 
+NUR 
+ 1000 
+ 900 
+ 
+HTR 
+ 1175 
+ 1125 
+ 
+AVI 
+ 1364 
+ 1116 
+ 
+CCC 
+ 1890 
+ 1890 
+ 
+ADU 
+ 4816 
+ 1935 
+ 
+SHU 
+ 4312 
+ 2100 
+ 
+INF 
+ 4862 
+ 1734 
+ 
+CON 
+ 48260 
+ 10287 
+ 
+CLD 
+ 3270 
+ 1230 
+ 
+CLS 
+ 10800 
+ 3480 
+ 
+SKI 
+ 1820 
+ 630 
+ 
+COV 
+ 30970 
+ 11736 
+ 
+KDD 
+ 27404 
+ 10788 
+ 
+POK 
+ 5735 
+ 1767 
+ 
+
+
+ 
+V. CONCLUSIONS 
+Based on the proposed gradient guided learning, a fast training algorithm FTA is developed for fast training of our recently-developed deep fuzzy classifier DSA-FC [1]. Owing to both enhanced generalization capability and the maintenance of important fuzzy rules by gradient guided learning, FTA has faster training speed and better interpretability than the learning algorithm of DSA-FC in [1], while keeping comparable or even better testing accuracies especially on large-scale datasets. Our experimental results indeed indicate the above merits of FTA. 
+Although the generalization capability of the proposed fast training algorithm FTA has its theoretical support based on the observational quantity¡ªthe absolute values of the consequent parts() of fuzzy rules, the other observational quantities may be studied for the selection of top-k fuzzy rules in near future. What is more, we will study: (1) how to appropriately set the parameter k in top-k fuzzy rules and give a reasonable guideline about it for various large-scale datasets; (2) how to extend current work into deep high-order fuzzy classifiers and/or deep neural networks, which are the researches we are doing. 
+REFERENCES 
+[1] S. Gu, F.-L. Chung, S. Wang. ¡°A novel deep fuzzy classifier by stacking adversarial interpretable TSK sub-classifiers with smooth gradient information,¡± IEEE Trans. Fuzzy Syst., vol. 28, no. 2, pp. 361-375, Feb. 2020. 
+
+
+[2] A. Mosca, G. D. Magoulas, ¡°Hardening against adversarial examples with the smooth gradient method,¡± Soft Computing, vol. 22, no. 10, pp. 3203-3213, Jan. 2018. 
+
+[3] K. Grosse, N. Papernot, P. Manoharan et al., ¡°Adversarial perturbations against deep neural networks for malware classification,¡± arXiv: 1606.04435v2[cs.CR], Jun. 2016. 
+
+[4] S. Gu and L. Rigazio, ¡°Towards deep neural network architectures robust to adversarial examples,¡± In Workshop on ICLR, 2015. 
+
+[5] T. Miyato, S.-I. Maeda, M. Koyama and S. Ishii, ¡°Virtual adversarial training: A regularization method for supervised and semi-supervised learning,¡± IEEE Trans. Pattern Anal. Mach. Intell., vol. 41, no. 8, pp. 1979-1993, Aug. 2019. 
+
+[6] I. J. Goodfellow, J. Shlens, C. Szegedy, ¡°Explaining and harnessing adversarial examples,¡± In ICLR, 2015. 
+
+[7] D. H. Wolpert, ¡°Stacked generalization,¡± Neural Netw., vol. 5, no. 2, pp. 241-259, Jul. 1992. 
+
+[8] T. Zhou, H. Ishibuchi and S. Wang, ¡°Stacked blockwise combination of interpretable TSK fuzzy classifiers by negative correlation learning,¡± IEEE Trans. Fuzzy Syst., vol. 26, no. 6, pp. 3327-3341, Dec. 2018. 
+
+[9] Y. Zhang, H. Ishibuchi and S. Wang, ¡°Deep Takagi-Sugeno-Kang fuzzy classifier with shared linguistic fuzzy rules,¡± IEEE Trans. Fuzzy Syst., vol. 26, no. 3, pp. 1535-1549, Jun. 2018. 
+
+[10] H. Yu, J. Lu and G. Zhang, ¡°Topology learning-based fuzzy random neural network for streaming data regression,¡± IEEE Trans. Fuzzy Syst., to be published, DOI: 10.1109/TFUZZ.2020.3039681. 
+
+[11] M. Ferdaus, M. Pratama, S. Anavatti et al., ¡°PALM: An incremental construction of hyperplanes for data stream regression,¡± IEEE Trans. Fuzzy Syst., vol. 27, no. 11, pp. 2115-2129, Nov. 2019. 
+
+[12] Zuo H, Zhang G, Pedrycz W, V. Behbood; J. Lu, ¡°Granular fuzzy regression domain adaptation in Takagi¨CSugeno fuzzy models¡±, IEEE Trans. on Fuzzy Syst., vol.26, no.2, pp.847-858, 2017. 
+
+[13] Y. Deng, Z. Ren, Y. Kong et al., ¡°A hierarchical fused fuzzy deep neural network for data classification,¡± IEEE Trans. Fuzzy Syst., vol. 25, no. 4, pp. 1006-1012, Aug. 2017. 
+
+[14] D. Alistarh, T. Hoefler, M. Johansson et al., ¡°The convergence of sparsified gradient methods,¡± in Proc. NIPS, 2018, pp. 5973-5983. 
+
+[15] S. Shi, Q. Wang, K. Zhao et al., ¡°A distributed synchronous SGD algorithm with global top-k sparsification for low bandwidth networks,¡± in Proc. ICDCS, 2019, pp. 2238-2247. 
+
+[16] C. J. Mantas and J. M. Puche, ¡°Artificial neural networks are zero-order TSK fuzzy systems,¡± IEEE Trans. Fuzzy Syst., vol. 16, no. 3, pp. 630-643, Jun. 2008. 
+
+[17] G. E. Hinton, N. Srivastava, A. Krizhevsky et al. (Jul. 2012). ¡°Improving neural networks by preventing co-adaption of feature detectors.¡± [Online]. Available: https://arxiv.org/abs/1207.0580. 
+
+[18] B. Qin, Y. Nojima, H. Ishibuchi, S. Wang, ¡°Realizing deep high-order TSK fuzzy classifier by ensembling interpretable zero-order TSK fuzzy classifier,¡± IEEE Trans. Fuzzy Syst., to be published, DOI: 10.1109/TFU ZZ.2020.3022574. 
+
+[19] N. Srivastava, G. Hinton, A. Krizhevsky et al., ¡°Dropout: A simple way to prevent neural networks from overfitting,¡± J. Mach. Learn. Res., vol. 15, no. 1, pp. 1929-1958, Jun. 2014. 
+
+[20] A. Poernomo and D.-K. Kang, ¡°Biased dropout and crossmap dropout: Learning towards effective dropout regularization in convolutional neural network,¡± Neural Netw., vol. 104, pp. 60-67, Aug. 2018. 
+
+[21] X. Shen, X. Tian, D. Tao et al., ¡°Continuous dropout,¡± IEEE Trans. Neural Netw. Learn. Syst., vol. 29, no. 9, pp. 3926-3937, Sep. 2018. 
+
+[22] S. Wang and C. Manning, ¡°Fast dropout training,¡± in Proc. ICML, 2013, pp. 118-126. 
+
+[23] J. Ba and B. Frey, ¡°Adaptive dropout for training deep neural networks,¡± in Proc. NIPS, 2013, pp. 3084-3092. 
+
+[24] H. Wu and X. Gu, ¡°Towards dropout training for convolutional neural networks,¡± Neural Netw., vol. 71, pp. 1-10, Nov. 2015. 
+
+[25] T. Zhou, F.-L. Chung, S. Wang, ¡°Deep TSK fuzzy classifier with stacked generalization and triplely concise interpretability guarantee for large data,¡± IEEE Trans. Fuzzy Syst., vol. 25, no. 5, pp. 1207-1221, Oct. 2017. 
+
+[26] Z. Deng, Y. Jiang, F. L. Chung, H. Ishibuchi, and S. Wang, ¡°Knowledge-leverage-based fuzzy system and its modeling,¡± IEEE Trans. Fuzzy Syst., vol. 21, no. 4, pp. 597-609, Aug. 2013. 
+
+[27] Z. Deng, K.-S. Choi, F.-L. Chung, S. Wang, ¡°Scalable TSK fuzzy mode- ling for very large datasets using minimal-enclosing-ball approximation,¡± IEEE Trans. Fuzzy Syst., vol. 19, no. 2, pp. 210-226, Apr. 2011. 
+
+[28] T. Takagi and M. Sugeno, ¡°Fuzzy identification of systems and its application to modeling and control,¡± IEEE Trans. Syst., Man, Cybern., vol. SMC-15, no. 1, pp. 116-132, Jan. 1985. 
+
+[29] K. Nozaki, H. Ishibuchi and H. Tanaka, ¡°A simple but powerful heuristic method for generating fuzzy rules from numerical data,¡± Fuzzy Sets and Systems, vol. 86, no. 3, pp. 251-270, Mar. 1997. 
+
+[30] K. Kilic, O. Uncu, and I. B. Turksen, ¡°Comparison of different strategies of utilizing fuzzy clustering in structure identification,¡± Inf. Sci., vol. 177, pp. 5153-5162, Dec. 2007. 
+
+[31] M. Elkano, J. A. Sanz, E. Barrenechea et al., ¡°CFM-BD: A distributed rule induction algorithm for building compact fuzzy models in big data classification problems,¡± IEEE Trans. on Fuzzy Syst., vol. 28, no. 1, pp. 163-177, Jan. 2020. 
+
+[32] D. Bacciu and F. Crecchi, ¡°Augmenting recurrent neural networks resilience by dropout,¡± IEEE Trans. Neural Netw. Learn. Syst., vol. 31, no. 1, pp. 345-351, Jan. 2020. 
+
+[33] Y. Jiang, J. Fan, T. Chai et al., ¡°Tracking control for linear discrete-time networked control systems with unknow dynamics and dropout,¡± IEEE Trans. Neural Netw. Learn. Syst., vol. 29, no. 10, pp. 4607-4620, Oct. 2018. 
+
+[34] B. Qin, F.-L. Chung and S. Wang, ¡°Biologically plausible fuzzy-knowledge-out and its induced wide learning of interpretable TSK fuzzy classifiers,¡± IEEE Trans. Fuzzy Syst., vol. 28, no. 7, pp. 1276-1290, Jul. 2020. 
+
+[35] Y. Jiang, Z. Deng, Shitong Wang et al., ¡°Recognition of epileptic EEG signals using a novel multiview TSK fuzzy system,¡± IEEE Trans. Fuzzy Syst., vol. 25, no. 1, pp. 3-20, Feb. 2017. 
+
+[36] A. Frank, A. Asuncion. (2010). UCI Machine Learning Repository. [Online]. Available: http://archive.ics.uci.edu/ml. 
+
+[37] J. Alcal¨¢-Fdez, A. Fern¨¢ndez, J. Luengo, J. Derrac, S. Garc¨ªa, ¡°KEEL data-mining software tool: Data set repository, integration of algorithms and experimental analysis framework,¡± Journal of Multiple-Valued Logic and Soft Computing, vol. 17, nos. 2-3, pp. 255-287, Jan. 2011. 
+
+[38] Y. Wang, S. Xia, X. Zhu et al., ¡°A novel consistent random forest framework: Bernoulli random forests,¡± IEEE Trans. Neural Netw. Learn. Syst., vol. 29, no. 8, pp. 3510-3523, Aug. 2018. 
+
+[39] L. Breiman, ¡°Manual on setting up, using, and understanding random forests V3.1,¡± Statistics Dept. Univ. California, Berkeley, CA, USA, Tech. Rep., 2002. 
+
+[40] I. F. Alves and C. Neves, ¡°Extreme value distributions,¡± In International Encyclopedia of Statistical Science, pp. 493-496, Springer Berlin Heidelberg. 
+
+[41] W. E. Weisstein, ¡°Extreme Value Distribution,¡± [online]. http://mathworld.wolfram.com/ExtremeValueDistribution.html. 
+
+[42] J. Demsar, ¡°Statistical comparisons of classifiers over multiple data sets,¡± J. Mach. Learn. Res., vol. 7, pp. 1-30, Jan. 2006. 
+
+[43] F. Wilcoxon, ¡°Individual comparisons by ranking methods,¡± Biometrics, vol. 1, no. 6, pp. 80-83, Dec. 1945. 
+
+[44] G. Wang, K. Choi, J. Lu et al., ¡°Deep additive least squares support vector machines for classification with model transfer,¡± IEEE Trans. Syst., Man, Cybern.: Syst., vol. 49, no. 7, pp. 1527-1540, Jul. 2019. 
+
+[45] G. Wang, J. Lu, K. Choi and G. Zhang, ¡°A Transfer-Based Additive LS-SVM Classifier for Handling Missing Data,¡± IEEE Trans. Cybern., vol. 50, no. 2, pp. 739-752, Feb. 2020. 
+
+
+
